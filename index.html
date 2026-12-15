@@ -3022,11 +3022,8 @@ function renderList() {
   const first  = currentTab === 'coin' ? ['coin', b] : ['exchange', a];
   const second = currentTab === 'coin' ? ['exchange', a] : ['coin', b];
   renderPage(first[1], first[0]);                          // halaman yang lagi dilihat: sekarang juga
+  renderPage(second[1], second[0]);                         // halaman satunya ikut di-render supaya urutan/harga nggak stale
   updatePricesOnly(); fitPagerHeight();
-  renderOtherTimer = setTimeout(() => {                    // halaman satunya: nyusul sebentar (nggak nahan UI)
-    renderPage(second[1], second[0]);
-    updatePricesOnly(); fitPagerHeight();
-  }, 60);
 }
 
 function renderListInto(list, isActive) {
@@ -3236,11 +3233,15 @@ function applyTabUI(tab) {
 }
 
 function switchTab(tab) {
-  if (pagerMode()) {                                       // HP: geser halaman, nggak render ulang
+  if (pagerMode()) {                                       // HP: geser halaman, lalu refresh halaman tujuan biar urutan/harga selalu fresh
     applyTabUI(tab);
     fitPagerHeight();
     const { pager } = pagerEls();
     animatePagerTo(pager, (tab === 'coin' ? 1 : 0) * pager.clientWidth, 280);
+    const { a, b } = pagerEls();
+    renderPage(tab === 'coin' ? b : a, tab);
+    updatePricesOnly();
+    fitPagerHeight();
     return;
   }
   currentTab = tab;
