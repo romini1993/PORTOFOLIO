@@ -2347,8 +2347,8 @@ const exchangeLogos = {
 
 window.onload = () => {
   migrateToUppercase();
-  let savedSort = localStorage.getItem('last_sort') || 'name';
-  if (!['name','name_desc','value','gainers'].includes(savedSort)) savedSort = 'name';
+  let savedSort = localStorage.getItem('last_sort') || 'value';
+  if (!['name','name_desc','value','gainers'].includes(savedSort)) savedSort = 'value';
   const savedCur = localStorage.getItem('last_cur') || 'IDR';
   ['sort-order','sort-order-desk'].forEach(id => { const el = document.getElementById(id); if(el) el.value = savedSort; });
   ['currency-view','currency-view-desk'].forEach(id => { const el = document.getElementById(id); if(el) el.value = savedCur; });
@@ -2593,7 +2593,9 @@ async function fetchAll() {
       else if(STABLE.includes(s)) { prices[s] = 1; changes[s] = '0.00'; }
       else if(!prices[s]) { prices[s] = 0; changes[s] = '0.00'; }
     });
-    updatePricesOnly();
+    const ae = document.activeElement;
+    const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT') && ae.closest && ae.closest('.item-detail');
+    if (typing) { updatePricesOnly(); } else { renderList(); }
   } finally {
     lastFetchAt = Date.now();
     isFetching = false;                               // selalu dilepas, walau ada error
@@ -2605,7 +2607,7 @@ async function fetchAll() {
 // ══════════════════════════════
 function getSortType() {
   const isDesktop = window.innerWidth >= 700;
-  return document.getElementById(isDesktop ? 'sort-order-desk' : 'sort-order')?.value || 'name';
+  return document.getElementById(isDesktop ? 'sort-order-desk' : 'sort-order')?.value || 'value';
 }
 // Urut nama: A-Z / Z-A, angka natural (WALLET 2 sebelum WALLET 10)
 function nameCmp(sortType) {
