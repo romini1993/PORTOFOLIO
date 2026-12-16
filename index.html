@@ -3243,18 +3243,27 @@ function switchTab(tab) {
     const { pager, a, b } = pagerEls();
     if (pager && pager._raf) cancelAnimationFrame(pager._raf);
     clearTimeout(renderOtherTimer);
-    pagerLock = false;
     expandedItem = null;
     revealedIds.clear();
     applyTabUI(tab);
-    if (pager) {
-      pager.style.scrollSnapType = 'none';
-      pager.scrollLeft = (tab === 'coin' ? 1 : 0) * (pager.clientWidth || 0);
-      pager.style.scrollSnapType = '';
-    }
     renderPage(tab === 'coin' ? b : a, tab);
     updatePricesOnly();
     fitPagerHeight();
+    if (pager) {
+      pagerLock = true;
+      pager.style.scrollSnapType = 'none';
+      const target = () => (tab === 'coin' ? 1 : 0) * (pager.clientWidth || window.innerWidth || 1);
+      const go = () => { pager.scrollLeft = target(); };
+      go();
+      requestAnimationFrame(() => {
+        go();
+        requestAnimationFrame(() => {
+          go();
+          pager.style.scrollSnapType = '';
+          pagerLock = false;
+        });
+      });
+    }
     return;
   }
   currentTab = tab;
