@@ -3251,17 +3251,21 @@ function switchTab(tab) {
     fitPagerHeight();
     if (pager) {
       pagerLock = true;
-      pager.style.scrollSnapType = 'none';
       const target = () => (tab === 'coin' ? 1 : 0) * (pager.clientWidth || window.innerWidth || 1);
-      const go = () => { pager.scrollLeft = target(); };
+      const go = () => {
+        pager.style.scrollSnapType = 'none';
+        const left = target();
+        if (typeof pager.scrollTo === 'function') pager.scrollTo({ left, behavior: 'auto' });
+        else pager.scrollLeft = left;
+      };
       go();
       requestAnimationFrame(() => {
         go();
-        requestAnimationFrame(() => {
+        setTimeout(() => {
           go();
           pager.style.scrollSnapType = '';
           pagerLock = false;
-        });
+        }, 60);
       });
     }
     return;
