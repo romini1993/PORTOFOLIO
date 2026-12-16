@@ -3240,15 +3240,18 @@ function applyTabUI(tab) {
 
 function switchTab(tab) {
   if (pagerMode()) {                                       // HP: samain animasi kaya desktop (reveal), bukan slide
-    cancelAnimationFrame(pager._raf);
+    const { pager, a, b } = pagerEls();
+    if (pager && pager._raf) cancelAnimationFrame(pager._raf);
+    clearTimeout(renderOtherTimer);
     pagerLock = false;
     expandedItem = null;
     revealedIds.clear();
     applyTabUI(tab);
-    const { pager, a, b } = pagerEls();
-    pager.style.scrollSnapType = 'none';
-    pager.scrollLeft = (tab === 'coin' ? 1 : 0) * pager.clientWidth;
-    pager.style.scrollSnapType = '';
+    if (pager) {
+      pager.style.scrollSnapType = 'none';
+      pager.scrollLeft = (tab === 'coin' ? 1 : 0) * (pager.clientWidth || 0);
+      pager.style.scrollSnapType = '';
+    }
     renderPage(tab === 'coin' ? b : a, tab);
     updatePricesOnly();
     fitPagerHeight();
