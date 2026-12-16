@@ -2305,7 +2305,9 @@ function handleLogoError(img, sym) {
 //  DATA & STATE
 // ══════════════════════════════
 let usdToIdr = 16000;
-let prices = {}, changes = {}, coinMapCG = {};
+let prices = JSON.parse(localStorage.getItem('my_prices_cache') || '{}');
+let changes = JSON.parse(localStorage.getItem('my_changes_cache') || '{}');
+let coinMapCG = {};
 let currentTab = 'exchange';
 let isFetching = false;
 let watchlist = JSON.parse(localStorage.getItem('my_assets_v2') || '[]');
@@ -2593,6 +2595,10 @@ async function fetchAll() {
       else if(STABLE.includes(s)) { prices[s] = 1; changes[s] = '0.00'; }
       else if(!prices[s]) { prices[s] = 0; changes[s] = '0.00'; }
     });
+    try {
+      localStorage.setItem('my_prices_cache', JSON.stringify(prices));
+      localStorage.setItem('my_changes_cache', JSON.stringify(changes));
+    } catch(e) {}
     const ae = document.activeElement;
     const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT') && ae.closest && ae.closest('.item-detail');
     if (typing) { updatePricesOnly(); } else { renderList(); }
