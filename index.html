@@ -486,6 +486,18 @@
       flex-shrink: 0;
     }
     .src-del:hover { color: var(--red); }
+    .src-move {
+      color: #7c6af7aa;
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 2px 4px;
+      line-height: 1;
+      transition: color 0.15s;
+      user-select: none;
+      font-family: var(--mono);
+    }
+    .src-move:hover { color: var(--accent); }
 
     .new-src-box {
       display: flex;
@@ -1464,6 +1476,29 @@
       <div class="coin-search-loading">Memuat daftar koin...</div>
     </div>
     <button class="coin-search-cancel" onclick="closeCoinSearch()">Batal</button>
+  </div>
+</div>
+
+<!-- MOVE COIN MODAL -->
+<div id="move-coin-overlay" class="ex-search-overlay" onclick="closeMoveCoin()">
+  <div class="ex-search-box" onclick="event.stopPropagation()">
+    <div class="ex-search-title" id="move-coin-title">Pindahkan Koin</div>
+    <div id="move-coin-info" style="font-size:12px;color:var(--muted);text-align:center;margin-top:-4px"></div>
+    <label style="font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.06em">DARI EXCHANGE</label>
+    <select id="move-from" class="ctrl-select" style="width:100%"></select>
+    <label style="font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.06em">KE EXCHANGE</label>
+    <select id="move-to" class="ctrl-select" style="width:100%"></select>
+    <label style="font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.06em">NOMINAL (AMOUNT)</label>
+    <input type="number" id="move-amount" class="modal-input" inputmode="decimal" placeholder="0.0" style="display:block;text-align:left">
+    <div style="display:flex;gap:6px;margin-top:-2px">
+      <button class="bk-btn" style="flex:1" onclick="(function(){const s=moveCoinTarget?.sym,f=document.getElementById('move-from').value; document.getElementById('move-amount').value=getBalParts(s,f).amount||'';})()">MAX</button>
+      <button class="bk-btn" style="flex:1" onclick="(function(){const s=moveCoinTarget?.sym,f=document.getElementById('move-from').value; const v=getBalParts(s,f).amount||0; document.getElementById('move-amount').value=v? (v/2):'';})()">1/2</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer">
+      <input type="checkbox" id="move-staking-too"> ikut pindahkan staking
+    </label>
+    <button class="add-main-btn" style="width:100%;padding:11px;margin-top:4px" onclick="submitMoveCoin()">Pindahkan</button>
+    <button class="ex-search-cancel" onclick="closeMoveCoin()">Batal</button>
   </div>
 </div>
 
@@ -3096,6 +3131,7 @@ function renderListInto(list, isActive) {
                 placeholder="Stake">
             </div>
             <span class="src-estimate" id="est-${ex.name}-${s}">${estStr}</span>
+            <span class="src-move" onclick="openMoveCoin('${s}','${ex.name}')" title="Pindahkan">⇄</span>
             <span class="src-del" onclick="confirmModal('Hapus ${s}?','delete',()=>removeCoinFromExchange('${s}','${ex.name}'))">×</span>
           </div>`;
       }).join('');
@@ -3176,6 +3212,7 @@ function renderListInto(list, isActive) {
                 placeholder="Stake">
             </div>
             <span class="src-estimate" id="est-coin-${s}-${src}">${estStr}</span>
+            <span class="src-move" onclick="openMoveCoin('${s}','${src}')" title="Pindahkan">⇄</span>
             <span class="src-del" onclick="confirmModal('Hapus ${src}?','delete',()=>removeSource('${s}','${src}'))">×</span>
           </div>`;
       }).join('');
@@ -3351,6 +3388,121 @@ function addCustomSource(s) {
       saveAll(); renderList();
     } else showToast('Source sudah ada!');
   }
+}
+
+
+// ══════════════════════════════
+//  PINDAH COIN ANTAR EXCHANGE
+// ══════════════════════════════
+let moveCoinTarget = null; // {sym, from}
+
+function getBalParts(sym, ex) {
+  const d = (balances[sym] && balances[sym][ex]) ? balances[sym][ex] : null;
+  if (d && typeof d === 'object') return { amount: parseFloat(d.amount||0) || 0, staking: parseFloat(d.staking||0) || 0 };
+  const n = parseFloat(d || 0) || 0;
+  return { amount: n, staking: 0 };
+}
+function setBalParts(sym, ex, amount, staking) {
+  if (!balances[sym]) balances[sym] = {};
+  const a = parseFloat(amount || 0) || 0;
+  const st = parseFloat(staking || 0) || 0;
+  if (a === 0 && st === 0) {
+    delete balances[sym][ex];
+  } else {
+    balances[sym][ex] = { amount: a ? String(a) : '', staking: st ? String(st) : '' };
+  }
+}
+
+function openMoveCoin(sym, fromEx) {
+  moveCoinTarget = { sym, from: fromEx };
+  const fromSel = document.getElementById('move-from');
+  const toSel = document.getElementById('move-to');
+  const amtInp = document.getElementById('move-amount');
+  const info = document.getElementById('move-coin-info');
+  const title = document.getElementById('move-coin-title');
+  const sources = (coinSources[sym] || []);
+  const bal = getBalParts(sym, fromEx);
+
+  title.innerText = 'PINDAHKAN ' + sym;
+  info.innerText = 'Saldo di ' + fromEx + ': ' + (bal.amount || 0) + (bal.staking ? (' (stake: ' + bal.staking + ')') : '');
+
+  fromSel.innerHTML = sources.map(ex => `<option value="${ex}" ${ex===fromEx?'selected':''}>${ex}</option>`).join('');
+  const dests = allExchanges.filter(ex => ex !== fromEx);
+  if (!dests.length) {
+    toSel.innerHTML = '<option value="">(Belum ada exchange lain)</option>';
+  } else {
+    toSel.innerHTML = dests.map(ex => `<option value="${ex}">${ex}</option>`).join('');
+  }
+
+  amtInp.value = bal.amount ? String(bal.amount) : '';
+  document.getElementById('move-staking-too').checked = false;
+
+  fromSel.onchange = () => {
+    const f = fromSel.value;
+    const b = getBalParts(sym, f);
+    info.innerText = 'Saldo di ' + f + ': ' + (b.amount || 0) + (b.staking ? (' (stake: ' + b.staking + ')') : '');
+    amtInp.value = b.amount ? String(b.amount) : '';
+    // refresh tujuan agar tidak sama dengan from
+    const d2 = allExchanges.filter(ex => ex !== f);
+    const curTo = toSel.value;
+    const list2 = d2.length ? d2 : allExchanges;
+    toSel.innerHTML = list2.map(ex => `<option value="${ex}" ${ex===curTo?'selected':''}>${ex}</option>`).join('');
+  };
+
+  document.getElementById('move-coin-overlay').classList.add('active');
+  setTimeout(() => amtInp.focus(), 120);
+}
+
+function closeMoveCoin() {
+  document.getElementById('move-coin-overlay').classList.remove('active');
+  moveCoinTarget = null;
+}
+
+function submitMoveCoin() {
+  if (!moveCoinTarget) return;
+  const sym = moveCoinTarget.sym;
+  const fromEx = document.getElementById('move-from').value;
+  const toEx = document.getElementById('move-to').value;
+  const amt = parseFloat(document.getElementById('move-amount').value || '0') || 0;
+  const moveStake = document.getElementById('move-staking-too').checked;
+
+  if (!fromEx || !toEx) { showToast('Pilih exchange tujuan'); return; }
+  if (fromEx === toEx) { showToast('Exchange tujuan harus beda'); return; }
+  if (amt <= 0 && !moveStake) { showToast('Isi nominal yang mau dipindah'); return; }
+
+  const fromBal = getBalParts(sym, fromEx);
+  const toBal = getBalParts(sym, toEx);
+
+  if (amt > fromBal.amount + 1e-12) { showToast('Nominal melebihi saldo (' + fromBal.amount + ')'); return; }
+
+  const moveAmt = Math.min(amt, fromBal.amount);
+  const moveStk = moveStake ? fromBal.staking : 0;
+
+  // kurangi sumber
+  setBalParts(sym, fromEx, fromBal.amount - moveAmt, fromBal.staking - moveStk);
+
+  // tambah tujuan
+  setBalParts(sym, toEx, toBal.amount + moveAmt, toBal.staking + moveStk);
+
+  // pastikan coin ada di exchange tujuan
+  if (!coinSources[sym]) coinSources[sym] = [];
+  if (!coinSources[sym].includes(toEx)) coinSources[sym].push(toEx);
+
+  // jika saldo sumber habis total, hapus source dari coin itu
+  const left = getBalParts(sym, fromEx);
+  if (left.amount <= 0 && left.staking <= 0) {
+    // keep the source entry? better remove source so UI clean
+    coinSources[sym] = coinSources[sym].filter(x => x !== fromEx);
+    if (balances[sym]) delete balances[sym][fromEx];
+  }
+
+  // pastikan exchange tujuan terdaftar
+  if (!allExchanges.includes(toEx)) allExchanges.push(toEx);
+
+  saveAll();
+  renderList();
+  closeMoveCoin();
+  showToast(sym + ' dipindah ke ' + toEx, 'success');
 }
 
 function removeCoinFromExchange(s, ex) { coinSources[s] = coinSources[s].filter(i => i !== ex); saveAll(); renderList(); showToast(`${s} dihapus`, 'error'); }
