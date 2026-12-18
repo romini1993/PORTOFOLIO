@@ -360,7 +360,7 @@
     .source-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       padding: 7px 0;
       border-bottom: 1px solid rgba(255,255,255,0.04);
     }
@@ -369,9 +369,9 @@
     .src-label {
       display: flex;
       align-items: center;
-      gap: 6px;
-      min-width: 80px;
-      flex-shrink: 0;
+      gap: 5px;
+      min-width: 72px;
+      flex: 0 1 128px;
     }
     .src-label-logo {
       width: 20px;
@@ -394,7 +394,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 56px;
+      max-width: 84px;
     }
 
     /* Mobile: source row jadi 2 baris - label di atas, input di bawah */
@@ -437,24 +437,24 @@
       .src-label {
         min-width: 100px;
       }
-      .src-inputs { gap: 8px; }
-      .src-input { width: 100px; }
-      .src-estimate { min-width: 75px; font-size: 11px; }
+      .src-inputs { gap: 6px; }
+      .src-input { width: 86px; padding: 6px 6px; }
+      .src-estimate { min-width: 68px; font-size: 11px; }
     }
 
     .src-inputs {
       display: flex;
-      gap: 5px;
+      gap: 4px;
       flex: 1;
       justify-content: flex-end;
     }
     .src-input {
-      width: 90px;
+      width: 82px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 8px;
-      padding: 7px 8px;
+      padding: 6px 6px;
       font-family: var(--mono);
       font-size: 12px;
       outline: none;
