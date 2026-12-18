@@ -704,10 +704,18 @@
     .modal-btns {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+    .modal-btns.modal-btns-col {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      max-height: 46vh;
+      overflow-y: auto;
+      padding-right: 2px;
     }
     .modal-btn {
-      flex: 1;
-      padding: 11px 5px;
+      flex: 1 1 90px;
+      padding: 11px 10px;
       border: none;
       border-radius: 10px;
       font-family: var(--sans);
@@ -716,6 +724,11 @@
       text-transform: uppercase;
       cursor: pointer;
       letter-spacing: 0.05em;
+      min-width: 0;
+    }
+    .modal-btns.modal-btns-col .modal-btn {
+      flex: 0 0 auto;
+      width: 100%;
     }
     .mb-ok { background: var(--accent); color: #fff; }
     .mb-delete { background: rgba(240,93,110,0.2); border: 1px solid rgba(240,93,110,0.4); color: var(--red); }
@@ -2127,6 +2140,8 @@ function confirmModal(msg, type, onOk, onEdit = null, onMove = null) {
   document.getElementById('modal-title').innerText = msg;
   const inp = document.getElementById('modal-input');
   inp.style.display = 'none';
+  const btnsWrap = document.getElementById('modal-btns');
+  btnsWrap.className = 'modal-btns';
   let btns = '';
   if (type === 'delete') {
     btns = `<button class="modal-btn mb-delete" id="btn-ok">HAPUS</button>`;
@@ -2137,7 +2152,7 @@ function confirmModal(msg, type, onOk, onEdit = null, onMove = null) {
     btns = `<button class="modal-btn mb-ok" id="btn-ok">OKE</button>`;
     btns += `<button class="modal-btn mb-cancel" onclick="closeModal()">BATAL</button>`;
   }
-  document.getElementById('modal-btns').innerHTML = btns;
+  btnsWrap.innerHTML = btns;
   document.getElementById('btn-ok').onclick = () => { closeModal(); onOk(); };
   if (onEdit) document.getElementById('btn-edit').onclick = () => { closeModal(); onEdit(); };
   if (onMove) { const bm = document.getElementById('btn-move'); if (bm) bm.onclick = () => { closeModal(); onMove(); }; }
@@ -3422,15 +3437,22 @@ function openMoveCoinMenu(sym) {
   const inp = document.getElementById('modal-input');
   inp.style.display = 'none';
   document.getElementById('modal-title').innerText = 'PINDAHKAN ' + sym + ' — PILIH ASAL';
+  const wrap = document.getElementById('modal-btns');
+  wrap.className = 'modal-btns modal-btns-col';
   let btns = '';
   sources.forEach(ex => {
     const b = getBalParts(sym, ex);
-    const label = ex + (b.amount ? ' (' + b.amount + ')' : '');
-    btns += `<button class="modal-btn mb-edit" data-movefrom="${ex.replace(/"/g,'&quot;')}">${label}</button>`;
+    const amt = b.amount ? b.amount : 0;
+    const stk = b.staking ? (' + stake ' + b.staking) : '';
+    const safeEx = ex.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    btns += `<button class="modal-btn mb-edit" data-movefrom="${safeEx}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;text-transform:none;letter-spacing:0">
+      <span style="font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${safeEx}</span>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--accent);flex-shrink:0">${amt}${stk}</span>
+    </button>`;
   });
-  btns += '<button class="modal-btn mb-cancel" onclick="closeModal()">BATAL</button>';
-  document.getElementById('modal-btns').innerHTML = btns;
-  document.getElementById('modal-btns').querySelectorAll('[data-movefrom]').forEach(btn => {
+  btns += '<button class="modal-btn mb-cancel" onclick="closeModal()" style="margin-top:4px">BATAL</button>';
+  wrap.innerHTML = btns;
+  wrap.querySelectorAll('[data-movefrom]').forEach(btn => {
     btn.onclick = () => { const from = btn.getAttribute('data-movefrom'); closeModal(); openMoveCoin(sym, from); };
   });
   overlay.classList.add('active');
