@@ -3430,6 +3430,34 @@ function setBalParts(sym, ex, amount, staking) {
   }
 }
 
+function openMoveCoinMenuFromExchange(ex) {
+  const coins = watchlist.filter(sym => (coinSources[sym] || []).includes(ex));
+  if (!coins.length) { showToast('Belum ada koin di exchange ini'); return; }
+  const overlay = document.getElementById('modal-overlay');
+  const inp = document.getElementById('modal-input');
+  inp.style.display = 'none';
+  document.getElementById('modal-title').innerText = 'PINDAHKAN DARI ' + ex + ' — PILIH KOIN';
+  const wrap = document.getElementById('modal-btns');
+  wrap.className = 'modal-btns modal-btns-col';
+  let btns = '';
+  coins.forEach(sym => {
+    const b = getBalParts(sym, ex);
+    const amt = b.amount ? b.amount : 0;
+    const stk = b.staking ? (' + stake ' + b.staking) : '';
+    const safeSym = sym.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    btns += `<button class="modal-btn mb-edit" data-movesym="${safeSym}" style="display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;text-transform:none;letter-spacing:0">
+      <span style="font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${safeSym}</span>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--accent);flex-shrink:0">${amt}${stk}</span>
+    </button>`;
+  });
+  btns += '<button class="modal-btn mb-cancel" onclick="closeModal()" style="margin-top:4px">BATAL</button>';
+  wrap.innerHTML = btns;
+  wrap.querySelectorAll('[data-movesym]').forEach(btn => {
+    btn.onclick = () => { const sym = btn.getAttribute('data-movesym'); closeModal(); openMoveCoin(sym, ex); };
+  });
+  overlay.classList.add('active');
+}
+
 function openMoveCoinMenu(sym) {
   const sources = coinSources[sym] || [];
   if (!sources.length) { showToast('Coin ini belum punya exchange/sumber'); return; }
@@ -3773,8 +3801,8 @@ function startHold(event, id, type) {
     if (el && el.classList) el.classList.remove('holding');
     if (navigator.vibrate) navigator.vibrate(40);
     noClickUntil = Date.now() + 700;
-    if(type === 'exchange') confirmModal(`HAPUS ${id}?`, 'delete', () => { allExchanges = allExchanges.filter(ex => ex !== id); saveAll(); renderList(); showToast(`${id} dihapus`, 'error'); }, () => renamePopup(id, 'exchange'));
-    else confirmModal(`HAPUS ${id}?`, 'delete', () => { watchlist = watchlist.filter(s => s !== id); delete balances[id]; delete coinSources[id]; saveAll(); renderList(); showToast(`${id} dihapus`, 'error'); }, () => renamePopup(id, 'coin'), () => openMoveCoinMenu(id));
+    if(type === 'exchange') confirmModal(id, 'delete', () => { allExchanges = allExchanges.filter(ex => ex !== id); saveAll(); renderList(); showToast(`${id} dihapus`, 'error'); }, () => renamePopup(id, 'exchange'), () => openMoveCoinMenuFromExchange(id));
+    else confirmModal(id, 'delete', () => { watchlist = watchlist.filter(s => s !== id); delete balances[id]; delete coinSources[id]; saveAll(); renderList(); showToast(`${id} dihapus`, 'error'); }, () => renamePopup(id, 'coin'), () => openMoveCoinMenu(id));
   }, HOLD_MS);
 }
 function moveHold(event) { if(!holdTimer) return; const touch = event.touches ? event.touches[0] : event; if(Math.abs(touch.clientX-startX)>6 || Math.abs(touch.clientY-startY)>6) clearHold(); }
