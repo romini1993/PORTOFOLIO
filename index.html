@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -55,7 +55,7 @@
     /* STICKY TOP BAR — dimasukkan ke dalam summary-wrap, tidak sticky sendiri */
     .top-bar {
       background: transparent;
-      padding: 10px var(--gutter) 4px;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) var(--gutter) 4px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -3938,6 +3938,12 @@ document.addEventListener('keydown', e => {
     btn.click();
   }
 }, true);
+</script>
+<script>
+  // Service worker (syarat PWA installable + TWA di PWABuilder)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 </script>
 </body>
 </html>
