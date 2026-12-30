@@ -489,7 +489,11 @@
       flex-shrink: 0;
     }
     .src-del:hover { color: var(--red); }
-    .src-move {
+    .src-link { cursor: pointer; border-radius: 6px; padding: 2px 4px; margin: -2px -4px; transition: background .15s; }
+  .src-link:hover { background: rgba(124,106,247,0.12); }
+  .src-link:hover .src-label-txt { color: var(--accent2, #9d8fff); text-decoration: underline; text-underline-offset: 2px; }
+  .src-link:active { opacity: .7; }
+  .src-move {
       color: #7c6af7aa;
       font-size: 13px;
       cursor: pointer;
@@ -2995,6 +2999,28 @@ function updatePricesCore(skipTotals) {
 // ══════════════════════════════
 //  EXPAND / COLLAPSE (smooth)
 // ══════════════════════════════
+function jumpTo(tab, id) {
+  const search = document.getElementById('global-search');
+  if (search && search.value.trim() && !id.toLowerCase().includes(search.value.toLowerCase().trim())) {
+    search.value = '';
+  }
+  const doOpen = () => {
+    // pastikan item target ada di DOM (mis. baru habis clear search / ganti tab)
+    if (!document.getElementById('det-' + id)) renderList();
+    expandedItem = null;
+    toggleDetail(id);
+    const wrap = document.getElementById('wrap-' + id);
+    if (wrap) wrap.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  if (currentTab !== tab) {
+    switchTab(tab);
+    // tunggu render/scroll pager selesai
+    setTimeout(doOpen, 80);
+  } else {
+    doOpen();
+  }
+}
+
 function toggleDetail(id) {
   const target = document.getElementById(`det-${id}`);
   if(!target) return;
@@ -3135,7 +3161,7 @@ function renderListInto(list, isActive) {
         const chgColor = chg >= 0 ? 'var(--green)' : 'var(--red)';
         return `
           <div class="source-row">
-            <div class="src-label">
+            <div class="src-label src-link" onclick="event.stopPropagation();jumpTo('coin','${s}')" title="Buka di tab Coin">
               <div class="src-label-logo">${coinIconHtml(s)}</div>
               <span class="src-label-txt">${s}</span>
               <span style="font-family:var(--mono);font-size:9px;color:${chgColor};white-space:nowrap">${chgStr}</span>
@@ -3215,7 +3241,7 @@ function renderListInto(list, isActive) {
         const srcLogo = exchangeLogos[srcPrefix] || exchangeLogos[src] || '';
         return `
           <div class="source-row">
-            <div class="src-label">
+            <div class="src-label src-link" onclick="event.stopPropagation();jumpTo('exchange','${src}')" title="Buka di tab Exchange">
               <div class="src-label-logo">
                 ${srcLogo ? `<img src="${srcLogo}" onerror="this.parentElement.innerHTML='<div class=\\'logo-initial\\'>${srcPrefix.substring(0,2)}</div>'">` : `<div class="logo-initial" style="font-size:8px">${srcPrefix.substring(0,2)}</div>`}
               </div>
