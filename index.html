@@ -3033,8 +3033,7 @@ function toggleDetail(id) {
     return;
   }
 
-  // simpan posisi header item di layar supaya nutup item sebelumnya nggak bikin dia "loncat"
-  const beforeTop = wrap ? wrap.getBoundingClientRect().top : 0;
+
 
   // close previous (instan saat ganti item supaya nggak narik layout pelan-pelan)
   if(expandedItem && expandedItem !== id) {
@@ -3054,23 +3053,17 @@ function toggleDetail(id) {
   wrap?.classList.add('expanded');
   expandedItem = id;
 
-  // jaga header tetap di posisi layar yang sama; kalau kepentok/keluar layar, sesuaikan seperlunya
-  const fixPos = () => {
+  // posisikan header item yang di-expand ke paling atas area layar yang kelihatan (di bawah sticky header)
+  const pinToTop = () => {
     if (!wrap) return;
-    const afterTop = wrap.getBoundingClientRect().top;
-    let delta = afterTop - beforeTop; // kompensasi geser akibat collapse item sebelumnya
     const sticky = document.querySelector('.sticky-top');
     const stickyH = sticky ? sticky.getBoundingClientRect().bottom : 0;
     const minTop = stickyH + 8;
-    const vh = window.innerHeight || document.documentElement.clientHeight;
-    const maxTop = vh - 80;
-    const finalTop = afterTop - delta;
-    if (finalTop < minTop) delta = afterTop - minTop;
-    else if (finalTop > maxTop) delta = afterTop - minTop; // kalau kebawah layar, bawa ke atas (di bawah sticky)
+    const delta = wrap.getBoundingClientRect().top - minTop;
     if (Math.abs(delta) > 1) window.scrollBy(0, delta);
   };
-  fixPos();
-  requestAnimationFrame(fixPos);
+  pinToTop();
+  requestAnimationFrame(pinToTop);
 
   // update estimates right away
   setTimeout(updatePricesOnly, 50);
