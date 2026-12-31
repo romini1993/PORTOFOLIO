@@ -3024,6 +3024,17 @@ function jumpTo(tab, id) {
 function toggleDetail(id) {
   const target = document.getElementById(`det-${id}`);
   if(!target) return;
+  const wrap = document.getElementById(`wrap-${id}`);
+
+  if(target.classList.contains('open')) {
+    target.classList.remove('open');
+    wrap?.classList.remove('expanded');
+    expandedItem = null;
+    return;
+  }
+
+  // simpan posisi header item di layar supaya nutup item sebelumnya nggak bikin dia "loncat"
+  const beforeTop = wrap ? wrap.getBoundingClientRect().top : 0;
 
   // close previous
   if(expandedItem && expandedItem !== id) {
@@ -3031,18 +3042,27 @@ function toggleDetail(id) {
     if(old) { old.classList.remove('open'); document.getElementById(`wrap-${expandedItem}`)?.classList.remove('expanded'); }
   }
 
-  const wrap = document.getElementById(`wrap-${id}`);
-  if(target.classList.contains('open')) {
-    target.classList.remove('open');
-    wrap?.classList.remove('expanded');
-    expandedItem = null;
-  } else {
-    target.classList.add('open');
-    wrap?.classList.add('expanded');
-    expandedItem = id;
-    // update estimates right away
-    setTimeout(updatePricesOnly, 50);
+  target.classList.add('open');
+  wrap?.classList.add('expanded');
+  expandedItem = id;
+
+  // jaga header tetap di posisi layar yang sama; kalau kepentok/keluar layar, sesuaikan seperlunya
+  if (wrap) {
+    const afterTop = wrap.getBoundingClientRect().top;
+    let delta = afterTop - beforeTop; // kompensasi geser akibat collapse item sebelumnya
+    const sticky = document.querySelector('.sticky-top');
+    const stickyH = sticky ? sticky.getBoundingClientRect().bottom : 0;
+    const minTop = stickyH + 8;
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const maxTop = vh - 80;
+    const finalTop = afterTop - delta;
+    if (finalTop < minTop) delta = afterTop - minTop;
+    else if (finalTop > maxTop) delta = afterTop - minTop; // kalau kebawah layar, bawa ke atas (di bawah sticky)
+    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'smooth' });
   }
+
+  // update estimates right away
+  setTimeout(updatePricesOnly, 50);
 }
 
 // ══════════════════════════════
