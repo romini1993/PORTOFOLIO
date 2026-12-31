@@ -3055,7 +3055,8 @@ function toggleDetail(id) {
   expandedItem = id;
 
   // jaga header tetap di posisi layar yang sama; kalau kepentok/keluar layar, sesuaikan seperlunya
-  if (wrap) {
+  const fixPos = () => {
+    if (!wrap) return;
     const afterTop = wrap.getBoundingClientRect().top;
     let delta = afterTop - beforeTop; // kompensasi geser akibat collapse item sebelumnya
     const sticky = document.querySelector('.sticky-top');
@@ -3066,8 +3067,10 @@ function toggleDetail(id) {
     const finalTop = afterTop - delta;
     if (finalTop < minTop) delta = afterTop - minTop;
     else if (finalTop > maxTop) delta = afterTop - minTop; // kalau kebawah layar, bawa ke atas (di bawah sticky)
-    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'auto' });
-  }
+    if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+  };
+  fixPos();
+  requestAnimationFrame(fixPos);
 
   // update estimates right away
   setTimeout(updatePricesOnly, 50);
