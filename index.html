@@ -3036,10 +3036,18 @@ function toggleDetail(id) {
   // simpan posisi header item di layar supaya nutup item sebelumnya nggak bikin dia "loncat"
   const beforeTop = wrap ? wrap.getBoundingClientRect().top : 0;
 
-  // close previous
+  // close previous (instan saat ganti item supaya nggak narik layout pelan-pelan)
   if(expandedItem && expandedItem !== id) {
-    const old = document.getElementById(`det-${expandedItem}`);
-    if(old) { old.classList.remove('open'); document.getElementById(`wrap-${expandedItem}`)?.classList.remove('expanded'); }
+    const oldDet = document.getElementById(`det-${expandedItem}`);
+    const oldWrap = document.getElementById(`wrap-${expandedItem}`);
+    if(oldDet) {
+      const prevTransition = oldDet.style.transition;
+      oldDet.style.transition = 'none';
+      oldDet.classList.remove('open');
+      oldWrap?.classList.remove('expanded');
+      void oldDet.offsetHeight; // force reflow: collapse langsung kepakai
+      oldDet.style.transition = prevTransition;
+    }
   }
 
   target.classList.add('open');
@@ -3058,7 +3066,7 @@ function toggleDetail(id) {
     const finalTop = afterTop - delta;
     if (finalTop < minTop) delta = afterTop - minTop;
     else if (finalTop > maxTop) delta = afterTop - minTop; // kalau kebawah layar, bawa ke atas (di bawah sticky)
-    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'smooth' });
+    if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'auto' });
   }
 
   // update estimates right away
