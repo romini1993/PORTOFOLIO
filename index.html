@@ -3055,23 +3055,53 @@ function toggleDetail(id, opts) {
 
   // posisikan header item yang di-expand ke paling atas area layar yang kelihatan (di bawah bar sticky)
   if (!(opts && opts.noScroll)) {
+    const getScrollParent = (el) => {
+      let p = el && el.parentElement;
+      while (p && p !== document.body) {
+        const s = getComputedStyle(p);
+        if ((s.overflowY === 'auto' || s.overflowY === 'scroll' || s.overflowY === 'overlay') && p.scrollHeight > p.clientHeight + 1) return p;
+        p = p.parentElement;
+      }
+      return document.scrollingElement || document.documentElement;
+    };
     const pinToTop = () => {
       if (!wrap) return;
-      let minTop = 8;
-      const candidates = document.querySelectorAll('.summary-wrap, .top-bar, .sticky-top');
+      const scroller = getScrollParent(wrap);
+      const scrollerRect = (scroller === document.scrollingElement || scroller === document.documentElement || scroller === document.body)
+        ? { top: 0, bottom: (window.innerHeight || document.documentElement.clientHeight) }
+        : scroller.getBoundingClientRect();
+      let minTop = scrollerRect.top + 8;
+      // cari semua bar sticky/fixed yang kelihatan/akan nempel di atas (total saldo, cari, urutan, mata uang, dll)
+      const candidates = document.querySelectorAll('.summary-wrap, .top-bar, .sticky-top, .desktop-header, .controls-wrap, .controls-bar, .filter-bar');
       candidates.forEach(el => {
         if (!el) return;
         const r = el.getBoundingClientRect();
         const style = getComputedStyle(el);
-        // ambil elemen sticky/topbar yang memang terlihat (mobile vs desktop)
-        const visible = r.height > 0 && r.bottom > 0 && r.top < (window.innerHeight || 0) && style.display !== 'none' && style.visibility !== 'hidden';
-        if (visible) minTop = Math.max(minTop, r.bottom + 8);
+        const visible = r.height > 0 && r.width > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+        if (!visible) return;
+        const pos = style.position;
+        const stickyTopPx = (parseFloat(style.top) || 0);
+        if (pos === 'fixed') {
+          if (r.bottom > scrollerRect.top && r.top < scrollerRect.bottom) minTop = Math.max(minTop, r.bottom + 8);
+        } else if (pos === 'sticky') {
+          // pakai posisi "nempel" (stuck) karena saat scroll ke atas bar ini akan nempel di top
+          const stuckBottom = scrollerRect.top + stickyTopPx + r.height;
+          if (stuckBottom > scrollerRect.top && stuckBottom < scrollerRect.bottom) minTop = Math.max(minTop, stuckBottom + 8);
+        } else {
+          // non-sticky: hitung hanya kalau memang sedang menutupi area atas
+          const overlapsTop = r.top <= scrollerRect.top + 2 && r.bottom > scrollerRect.top + 10;
+          if (overlapsTop && r.bottom < scrollerRect.bottom) minTop = Math.max(minTop, r.bottom + 8);
+        }
       });
       const delta = wrap.getBoundingClientRect().top - minTop;
-      if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+      if (Math.abs(delta) > 1) {
+        if (scroller === document.scrollingElement || scroller === document.documentElement || scroller === document.body) window.scrollBy(0, delta);
+        else scroller.scrollTop += delta;
+      }
     };
     pinToTop();
     requestAnimationFrame(pinToTop);
+    setTimeout(pinToTop, 60);
   }
 
   // update estimates right away
