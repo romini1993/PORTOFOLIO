@@ -3036,6 +3036,23 @@ function toggleDetail(id, opts) {
 
 
   const beforeTop = wrap ? wrap.getBoundingClientRect().top : 0;
+  const getScrollParent = (el) => {
+    let p = el && el.parentElement;
+    while (p && p !== document.body) {
+      const s = getComputedStyle(p);
+      if ((s.overflowY === 'auto' || s.overflowY === 'scroll' || s.overflowY === 'overlay') && p.scrollHeight > p.clientHeight + 1) return p;
+      p = p.parentElement;
+    }
+    return document.scrollingElement || document.documentElement;
+  };
+  const scroller = getScrollParent(wrap);
+  const doScroll = (delta, behavior) => {
+    if (Math.abs(delta) <= 1) return;
+    const winScroller = (scroller === document.scrollingElement || scroller === document.documentElement || scroller === document.body);
+    if (winScroller) window.scrollBy({ top: delta, behavior });
+    else if (behavior === 'smooth' && typeof scroller.scrollBy === 'function') scroller.scrollBy({ top: delta, behavior: 'smooth' });
+    else scroller.scrollTop += delta;
+  };
 
   // close previous (instan saat ganti item supaya nggak narik layout pelan-pelan)
   if(expandedItem && expandedItem !== id) {
@@ -3054,7 +3071,7 @@ function toggleDetail(id, opts) {
   // kompensasi instan supaya collapse item atas nggak bikin header "kedip/loncat"
   if (wrap) {
     const jump = wrap.getBoundingClientRect().top - beforeTop;
-    if (Math.abs(jump) > 1) window.scrollBy(0, jump);
+    doScroll(jump, 'auto');
   }
 
   target.classList.add('open');
@@ -3063,18 +3080,8 @@ function toggleDetail(id, opts) {
 
   // posisikan header item yang di-expand ke paling atas area layar yang kelihatan (di bawah bar sticky) dengan animasi
   if (!(opts && opts.noScroll)) {
-    const getScrollParent = (el) => {
-      let p = el && el.parentElement;
-      while (p && p !== document.body) {
-        const s = getComputedStyle(p);
-        if ((s.overflowY === 'auto' || s.overflowY === 'scroll' || s.overflowY === 'overlay') && p.scrollHeight > p.clientHeight + 1) return p;
-        p = p.parentElement;
-      }
-      return document.scrollingElement || document.documentElement;
-    };
     const pinToTop = (behavior) => {
       if (!wrap) return;
-      const scroller = getScrollParent(wrap);
       const scrollerRect = (scroller === document.scrollingElement || scroller === document.documentElement || scroller === document.body)
         ? { top: 0, bottom: (window.innerHeight || document.documentElement.clientHeight) }
         : scroller.getBoundingClientRect();
@@ -3102,14 +3109,7 @@ function toggleDetail(id, opts) {
         }
       });
       const delta = wrap.getBoundingClientRect().top - minTop;
-      if (Math.abs(delta) > 1) {
-        if (scroller === document.scrollingElement || scroller === document.documentElement || scroller === document.body) {
-          window.scrollBy({ top: delta, behavior });
-        } else {
-          if (behavior === 'smooth' && typeof scroller.scrollBy === 'function') scroller.scrollBy({ top: delta, behavior: 'smooth' });
-          else scroller.scrollTop += delta;
-        }
-      }
+      doScroll(delta, behavior);
     };
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     requestAnimationFrame(() => pinToTop(reduce ? 'auto' : 'smooth'));
