@@ -1,6 +1,6 @@
 /* PORTO service worker - cache app-shell saja.
    Data harga/sync (cross-origin & POST) TIDAK pernah di-cache. */
-const CACHE = 'porto-v7';
+const CACHE = 'porto-v8';
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

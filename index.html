@@ -3035,6 +3035,8 @@ function toggleDetail(id, opts) {
 
 
 
+  const beforeTop = wrap ? wrap.getBoundingClientRect().top : 0;
+
   // close previous (instan saat ganti item supaya nggak narik layout pelan-pelan)
   if(expandedItem && expandedItem !== id) {
     const oldDet = document.getElementById(`det-${expandedItem}`);
@@ -3049,11 +3051,17 @@ function toggleDetail(id, opts) {
     }
   }
 
+  // kompensasi instan supaya collapse item atas nggak bikin header "kedip/loncat"
+  if (wrap) {
+    const jump = wrap.getBoundingClientRect().top - beforeTop;
+    if (Math.abs(jump) > 1) window.scrollBy(0, jump);
+  }
+
   target.classList.add('open');
   wrap?.classList.add('expanded');
   expandedItem = id;
 
-  // posisikan header item yang di-expand ke paling atas area layar yang kelihatan (di bawah bar sticky)
+  // posisikan header item yang di-expand ke paling atas area layar yang kelihatan (di bawah bar sticky) dengan animasi
   if (!(opts && opts.noScroll)) {
     const getScrollParent = (el) => {
       let p = el && el.parentElement;
@@ -3064,7 +3072,7 @@ function toggleDetail(id, opts) {
       }
       return document.scrollingElement || document.documentElement;
     };
-    const pinToTop = () => {
+    const pinToTop = (behavior) => {
       if (!wrap) return;
       const scroller = getScrollParent(wrap);
       const scrollerRect = (scroller === document.scrollingElement || scroller === document.documentElement || scroller === document.body)
@@ -3095,13 +3103,16 @@ function toggleDetail(id, opts) {
       });
       const delta = wrap.getBoundingClientRect().top - minTop;
       if (Math.abs(delta) > 1) {
-        if (scroller === document.scrollingElement || scroller === document.documentElement || scroller === document.body) window.scrollBy(0, delta);
-        else scroller.scrollTop += delta;
+        if (scroller === document.scrollingElement || scroller === document.documentElement || scroller === document.body) {
+          window.scrollBy({ top: delta, behavior });
+        } else {
+          if (behavior === 'smooth' && typeof scroller.scrollBy === 'function') scroller.scrollBy({ top: delta, behavior: 'smooth' });
+          else scroller.scrollTop += delta;
+        }
       }
     };
-    pinToTop();
-    requestAnimationFrame(pinToTop);
-    setTimeout(pinToTop, 60);
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => pinToTop(reduce ? 'auto' : 'smooth'));
   }
 
   // update estimates right away
